@@ -1,0 +1,6 @@
+# Proxy API requests to Render backend
+# TODO: Replace YOUR_RENDER_APP_URL with your actual Render URL (e.g., https://major-project-api.onrender.com)
+/api/*  https://YOUR_RENDER_APP_URL/api/:splat  200!
+
+# React SPA Fallback (Prevents 404 on refresh)
+/*  /index.html  200

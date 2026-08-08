@@ -1,0 +1,169 @@
+<% layout("/layouts/boilerplate") %>
+
+<style>
+  #filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .filter {
+    text-align: center;
+    margin-right: 2rem;
+    margin-top: 2rem;
+    opacity: 0.7;
+    cursor: pointer;
+  }
+  .filter:hover {
+    opacity: 1;
+  }
+  .filter p {
+    font-size: 0.8rem;
+  }
+  .tax-info {
+    display: none;
+    font-size: 0.8rem;
+    color: #ff385c;
+  }
+  .tax-toggle {
+    border: 1px solid black;
+    border-radius: 1rem;
+    height: 3.25rem;
+    padding: 1rem;
+    margin-left: auto; /* Pushes to the right */
+    display: flex;
+    align-items: center;
+    margin-top: 1rem;
+  }
+</style>
+<div id="filters">
+  <div class="filter">
+    <div><i class="fa-solid fa-fire"></i></div>
+    <p>Trending</p>
+  </div>
+  <div class="filter">
+    <div><i class="fa-solid fa-bed"></i></div>
+    <p>Rooms</p>
+  </div>
+  <div class="filter">
+    <div><i class="fa-solid fa-mountain-city"></i></div>
+    <p>Iconic Cities</p>
+  </div>
+  <div class="filter">
+    <div><i class="fa-solid fa-mountain"></i></div>
+    <p>Mountains</p>
+  </div>
+  <div class="filter">
+    <div><i class="fa-brands fa-fort-awesome"></i></div>
+    <p>Castles</p>
+  </div>
+  <div class="filter">
+    <div><i class="fa-solid fa-person-swimming"></i></div>
+    <p>Amazing Pools</p>
+  </div>
+  <div class="filter">
+    <div><i class="fa-solid fa-campground"></i></div>
+    <p>Camping</p>
+  </div>
+  <div class="filter">
+    <div><i class="fa-solid fa-cow"></i></div>
+    <p>Farms</p>
+  </div>
+  <div class="filter">
+    <div><i class="fa-regular fa-snowflake"></i></div>
+    <p>Arctic</p>
+  </div>
+  <div class="filter">
+    <div><i class="fa-solid fa-igloo"></i></div>
+    <p>Domes</p>
+  </div>
+
+  <div class="tax-toggle">
+    <div class="form-check-reverse form-switch">
+      <input class="form-check-input" type="checkbox" role="switch" id="flexSwitchCheckDefault">
+      <label class="form-check-label" for="flexSwitchCheckDefault">Display total after taxes</label>
+    </div>
+  </div>
+</div>
+
+<div class="row row-cols-lg-3 row-cols-md-2 row-cols-sm-1 mt-3">
+  <% for(let listing of allListings){  %>
+    <div class="card col listing-card position-relative" >
+      <!-- Heart Icon overlay -->
+      <% if(currUser) { %>
+        <i class="fa-heart heart-icon <%= currUser.savedListings && currUser.savedListings.includes(listing._id) ? 'fa-solid text-danger' : 'fa-regular text-white' %>" 
+           data-id="<%= listing._id %>" 
+           style="position: absolute; top: 1rem; right: 1rem; font-size: 1.5rem; z-index: 10; cursor: pointer; text-shadow: 0 0 5px rgba(0,0,0,0.5);">
+        </i>
+      <% } %>
+      
+      <a href="/listings/<%=listing._id %>" class="listing-link">
+        <img src="<%=listing.image.url %>" class="card-img-top" alt="listing_image" style="height: 20rem;">
+        <div class="card-img-overlay"> </div>
+        <div class="card-body">
+          <p class="card-text"> 
+            <b> <%= listing.title %> </b> <br>
+            &#8377; <span class="price-value" data-baseprice="<%= listing.price %>"><%= listing.price.toLocaleString("en-IN") %></span> /night
+            <i class="tax-info">&nbsp; &nbsp; (includes 18% GST)</i>
+          </p>
+        </div>
+      </a>
+    </div>
+  <% } %>
+</div>
+
+<script>
+  let taxSwitch = document.getElementById("flexSwitchCheckDefault");
+  taxSwitch.addEventListener("change", () => {
+    let priceSpans = document.getElementsByClassName("price-value");
+    let taxInfos = document.getElementsByClassName("tax-info");
+    
+    for (let i = 0; i < priceSpans.length; i++) {
+      let basePrice = parseFloat(priceSpans[i].getAttribute("data-baseprice"));
+      if (taxSwitch.checked) {
+        let withTax = Math.round(basePrice * 1.18);
+        priceSpans[i].innerText = withTax.toLocaleString("en-IN");
+        taxInfos[i].style.display = "inline";
+      } else {
+        priceSpans[i].innerText = basePrice.toLocaleString("en-IN");
+        taxInfos[i].style.display = "none";
+      }
+    }
+  });
+
+  // Adding simple filter logic
+  let filters = document.querySelectorAll('.filter');
+  filters.forEach((filter) => {
+    filter.addEventListener("click", () => {
+      let category = filter.querySelector('p').innerText;
+      window.location.href = `/listings?category=${encodeURIComponent(category)}`;
+    });
+  });
+
+  // Wishlist AJAX logic
+  let heartIcons = document.querySelectorAll('.heart-icon');
+  heartIcons.forEach((icon) => {
+    icon.addEventListener("click", async (e) => {
+      e.stopPropagation(); // prevent clicking through to listing
+      let listingId = icon.getAttribute("data-id");
+      
+      try {
+        let response = await fetch(`/saved/${listingId}`, {
+          method: "POST"
+        });
+        let result = await response.json();
+        
+        if(result.success) {
+          if (icon.classList.contains("fa-regular")) {
+            icon.classList.remove("fa-regular", "text-white");
+            icon.classList.add("fa-solid", "text-danger");
+          } else {
+            icon.classList.remove("fa-solid", "text-danger");
+            icon.classList.add("fa-regular", "text-white");
+          }
+        }
+      } catch (e) {
+        console.error("Error saving listing", e);
+      }
+    });
+  });
+</script>
